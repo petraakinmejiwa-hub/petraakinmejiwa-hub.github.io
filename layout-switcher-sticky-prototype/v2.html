@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Password required</title>
+<style>
+:root{color-scheme:light dark}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;font:16px/1.5 system-ui,sans-serif;background:light-dark(#f4f4f5,#131316);color:light-dark(#18181b,#f4f4f5)}
+main{width:100%;max-width:360px}h1{font-size:24px;line-height:1.25;margin:0 0 8px}p{margin:0 0 24px;color:light-dark(#52525b,#a1a1aa)}
+label{display:block;font-weight:600;margin-bottom:8px}
+input,button{width:100%;height:48px;border-radius:8px;font:inherit}
+input{padding:0 12px;border:1px solid #71717a;background:light-dark(#fff,#1f1f23);color:inherit}
+button{margin-top:16px;border:0;font-weight:600;background:light-dark(#18181b,#f4f4f5);color:light-dark(#fff,#18181b);cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+#m{min-height:24px;margin:12px 0 0;color:light-dark(#b91c1c,#fca5a5)}
+</style></head><body><main><h1>Password required</h1><p>Enter the password you were given to view this prototype.</p>
+<form id="f"><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required><button id="b">View prototype</button><div id="m" role="alert"></div></form></main>
+<script>
+const BASE="/layout-switcher-sticky-prototype/",SALT="ilNIXOnSsj0XgE5l7dpGlA==",ITER=600000,DAYS=30;
+const $=i=>document.getElementById(i),say=t=>$('m').textContent=t;
+const db=()=>new Promise((y,n)=>{const r=indexedDB.open('prototype-lock',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)});
+const op=async(m,f)=>{const d=await db();return new Promise((y,n)=>{const r=f(d.transaction('k',m).objectStore('k'));r.onsuccess=()=>{d.close();y(r.result)};r.onerror=()=>n(r.error)})};
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function check(key){const r=await fetch(BASE+'e/manifest.bin',{cache:'no-store'});if(!r.ok)throw Error('network');const b=new Uint8Array(await r.arrayBuffer());try{await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12));return true}catch{return false}}
+async function enter(){const r=await navigator.serviceWorker.register(BASE+'sw.js',{scope:BASE});const w=r.installing||r.waiting||r.active;
+ if(w.state!=='activated')await new Promise((y,n)=>w.addEventListener('statechange',()=>w.state==='activated'?y():w.state==='redundant'&&n(Error('sw'))));location.reload()}
+const ok=window.isSecureContext&&'serviceWorker'in navigator&&'indexedDB'in window;
+const unsupported="This browser can't open the prototype. Try a normal (not private) window in Chrome, Safari or Edge.";
+if(!ok){say(unsupported);$('b').disabled=true}
+else(async()=>{try{const s=await op('readonly',o=>o.get(BASE));
+ if(s&&s.exp>Date.now()&&!sessionStorage.getItem('tried'+BASE)&&await check(s.key)){sessionStorage.setItem('tried'+BASE,1);await enter()}else sessionStorage.removeItem('tried'+BASE)}catch{}})();
+$('f').addEventListener('submit',async e=>{e.preventDefault();$('b').disabled=true;say('');try{
+ const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode($('p').value.trim()),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes(SALT),iterations:ITER},raw,{name:'AES-GCM',length:256},false,['decrypt']);
+ if(!await check(key)){say('That password is not right. Check it and try again.');$('p').select();$('b').disabled=false;return}
+ await op('readwrite',o=>o.put({key,exp:Date.now()+DAYS*864e5},BASE));await enter()
+}catch(x){say(x.message==='network'||x instanceof TypeError?'Could not load the prototype. Check your connection and try again.':unsupported);$('b').disabled=false}});
+</script></body></html>
