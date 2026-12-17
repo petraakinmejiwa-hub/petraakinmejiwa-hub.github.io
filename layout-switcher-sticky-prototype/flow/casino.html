@@ -13,7 +13,7 @@ button:disabled{opacity:.6;cursor:wait}:focus-visible{outline:3px solid #2563eb;
 </style></head><body><main><h1>Password required</h1><p>Enter the password you were given to view this prototype.</p>
 <form id="f"><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required><button id="b">View prototype</button><div id="m" role="alert"></div></form></main>
 <script>
-const BASE="/layout-switcher-sticky-prototype/",SALT="ilNIXOnSsj0XgE5l7dpGlA==",ITER=600000,DAYS=30;
+const BASE="/layout-switcher-sticky-prototype/",SALT="lkDmXBbUVL6wFORjO2OUUg==",ITER=600000,DAYS=30;
 const $=i=>document.getElementById(i),say=t=>$('m').textContent=t;
 const db=()=>new Promise((y,n)=>{const r=indexedDB.open('prototype-lock',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)});
 const op=async(m,f)=>{const d=await db();return new Promise((y,n)=>{const r=f(d.transaction('k',m).objectStore('k'));r.onsuccess=()=>{d.close();y(r.result)};r.onerror=()=>n(r.error)})};
